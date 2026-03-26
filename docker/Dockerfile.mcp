@@ -1,0 +1,40 @@
+FROM debian:bookworm-slim
+
+# Create non-root user for security
+RUN groupadd -r mcp --gid=1000 && \
+    useradd -r -g mcp --uid=1000 --home-dir=/app --shell=/bin/bash mcp
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        curl \
+        ca-certificates \
+        haproxy \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY scripts/start-with-proxy.sh ./
+COPY scripts/healthcheck.sh ./
+COPY scripts/haproxy.cfg ./
+COPY mcp-binary ./mcp-binary/
+
+# Create directories and set permissions
+RUN chmod +x start-with-proxy.sh \
+    && chmod +x healthcheck.sh \
+    && chmod +x mcp-binary/chip-* || true \
+    && mkdir -p /var/run/haproxy \
+    && chown -R mcp:mcp /app /var/run/haproxy
+
+# Switch to non-root user
+USER mcp
+
+EXPOSE 8080
+
+ENV COLLIBRA_MCP_MODE=http-streamable
+ENV COLLIBRA_MCP_HTTP_PORT=8081
+
+# Health check (validates MCP protocol connectivity)
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+  CMD ./healthcheck.sh
+
+CMD ["./start-with-proxy.sh"]

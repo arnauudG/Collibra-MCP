@@ -1,0 +1,4 @@
+#!/bin/bash
+# MCP server wrapper - symlink or reference to start-with-proxy.sh
+# This file exists for compatibility with the Dockerfile structure
+exec "$(dirname "$0")/start-with-proxy.sh" "$@"

@@ -1,0 +1,37 @@
+services:
+  mcp-server:
+    image: collibra-mcp-server:latest
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.mcp
+    container_name: collibra-mcp-server
+    ports:
+      - "8080:8080"
+    environment:
+      # MCP server uses these to connect to Collibra
+      COLLIBRA_URL: ${COLLIBRA_URL}
+      COLLIBRA_MCP_USERNAME: ${COLLIBRA_MCP_USERNAME}
+      COLLIBRA_MCP_PASSWORD: ${COLLIBRA_MCP_PASSWORD}
+      # Internal mapping for chip binary
+      COLLIBRA_MCP_API_URL: ${COLLIBRA_URL}
+      COLLIBRA_MCP_API_USR: ${COLLIBRA_MCP_USERNAME}
+      COLLIBRA_MCP_API_PWD: ${COLLIBRA_MCP_PASSWORD}
+
+      COLLIBRA_MCP_MODE: http-streamable
+      COLLIBRA_MCP_HTTP_PORT: 8081
+      COLLIBRA_MCP_API_SKIP_TLS_VERIFY: "false"
+
+      COLLIBRA_MCP_ENABLED_TOOLS: ""
+      COLLIBRA_MCP_DISABLED_TOOLS: "data_classification_match_add,data_classification_match_remove,data_contract_manifest_push"
+
+    # Resource limits (production-ready)
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 256M
+
+    restart: unless-stopped
